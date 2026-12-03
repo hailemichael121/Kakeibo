@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KakeiboWidgetPlugin.class);
         registerPlugin(KakeiboLockPlugin.class);
+        registerPlugin(KakeiboSmsInboxPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

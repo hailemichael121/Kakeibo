@@ -1,7 +1,16 @@
 import { createContext, useContext } from 'react'
 
-export const AmountPrivacyContext = createContext(true)
+export type AmountPrivacyState = {
+  hidden: boolean
+  maskVariant: number
+}
+
+export const AmountPrivacyContext = createContext<AmountPrivacyState>({ hidden: true, maskVariant: 0 })
 
 export function useAmountsHidden(): boolean {
-  return useContext(AmountPrivacyContext)
+  return useContext(AmountPrivacyContext).hidden
+}
+
+export function useAmountMaskVariant(): number {
+  return useContext(AmountPrivacyContext).maskVariant
 }

@@ -80,11 +80,32 @@ export interface AppSettings {
   reminderWeeklyEnabled?: boolean
   reminderWeeklyDay?: number // 0 Sun - 6 Sat
   amountsHidden?: boolean
+  paymentInboxBeta?: boolean
+  paymentInboxNotify?: boolean
+  paymentInboxListen?: boolean
   lockEnabled?: boolean
   lockPinHash?: string
   lockPinSalt?: string
   lockUseBiometric?: boolean
   lockWebAuthnCredentialId?: string
+}
+
+export type PaymentSignalStatus = 'pending' | 'dismissed' | 'registered' | 'info'
+
+export interface PaymentSignal {
+  id: string
+  provider: string
+  providerLabel: string
+  direction: 'debit' | 'credit' | 'unknown'
+  amount: number | null
+  currency: string
+  sender: string
+  body: string
+  summary: string
+  receivedAt: string
+  status: PaymentSignalStatus
+  expenseId: string | null
+  createdAt: string
 }
 
 export interface AuditEntry {
@@ -122,6 +143,7 @@ export class KakeiboDB extends Dexie {
   settings!: Table<AppSettings, string>
   audit!: Table<AuditEntry, string>
   syncSnapshots!: Table<SyncSnapshot, string>
+  paymentSignals!: Table<PaymentSignal, string>
 
   constructor(name = 'kakeibo') {
     super(name)
@@ -148,6 +170,16 @@ export class KakeiboDB extends Dexie {
       settings: 'id',
       audit: 'id, timestamp, entity, action',
       syncSnapshots: 'id, at',
+    })
+    this.version(4).stores({
+      expenses: 'id, date, category, updatedAt, deletedAt',
+      plans: 'id, updatedAt',
+      reflections: 'id, updatedAt',
+      journals: 'id, date, updatedAt, deletedAt',
+      settings: 'id',
+      audit: 'id, timestamp, entity, action',
+      syncSnapshots: 'id, at',
+      paymentSignals: 'id, receivedAt, status, provider, body',
     })
   }
 }
@@ -177,6 +209,9 @@ export const defaultSettings = (): AppSettings => ({
   reminderWeeklyEnabled: true,
   reminderWeeklyDay: 0,
   amountsHidden: true,
+  paymentInboxBeta: false,
+  paymentInboxNotify: true,
+  paymentInboxListen: false,
   lockEnabled: true,
   lockUseBiometric: true,
 })

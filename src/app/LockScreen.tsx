@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { biometricUnlockReady, pinIsValid, unlockWithBiometric, verifyAppPin } from '@/lib/lock'
 import type { AppSettings } from '@/db/db'
@@ -13,6 +13,7 @@ export function LockScreen({ settings, onUnlocked }: LockScreenProps) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [biometricReady, setBiometricReady] = useState(false)
+  const biometricOffered = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -31,10 +32,11 @@ export function LockScreen({ settings, onUnlocked }: LockScreenProps) {
     setBusy(false)
     if (ok) onUnlocked()
     else setError('Could not confirm your fingerprint. Use your PIN instead.')
-  }, [busy, onUnlocked])
+  }, [busy, onUnlocked, settings])
 
   useEffect(() => {
-    if (!biometricReady || !settings.lockUseBiometric) return
+    if (!biometricReady || !settings.lockUseBiometric || biometricOffered.current) return
+    biometricOffered.current = true
     void tryBiometric()
   }, [biometricReady, settings.lockUseBiometric, tryBiometric])
 

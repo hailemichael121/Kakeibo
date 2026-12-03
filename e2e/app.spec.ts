@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
+import ExcelJS from 'exceljs'
 import { expect, test, type Page } from 'playwright/test'
 
 declare global {
@@ -24,15 +25,17 @@ async function unlockIfNeeded(page: Page, pin = '2468') {
   if (await page.getByRole('dialog', { name: 'Protect Kakeibo' }).count()) return
   const locked = page.getByRole('dialog', { name: 'Kakeibo is locked' })
   try {
-    await locked.waitFor({ state: 'visible', timeout: 3000 })
+    await locked.waitFor({ state: 'visible', timeout: 5000 })
   } catch {
     return
   }
   const keypad = page.locator('.lock-keypad')
+  await expect(keypad.getByRole('button', { name: '1', exact: true })).toBeEnabled({ timeout: 20_000 })
+  await keypad.getByRole('button', { name: 'Clear PIN' }).click()
   for (const digit of pin) {
     await keypad.getByRole('button', { name: digit, exact: true }).click()
   }
-  await expect(locked).toHaveCount(0)
+  await expect(locked).toHaveCount(0, { timeout: 10_000 })
 }
 
 async function waitForShell(page: Page) {
@@ -99,6 +102,23 @@ function currentMonthDate(day: number): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+async function openHistoryActions(page: Page) {
+  await page.getByRole('button', { name: 'History actions' }).click()
+  await expect(page.locator('.history-actions-popover')).toBeVisible()
+}
+
+async function setFilterRange(page: Page, start: string, end: string) {
+  await page.getByRole('button', { name: 'Custom range', exact: true }).click()
+  const pick = async (label: 'Filter from date' | 'Filter to date', isoDate: string) => {
+    const day = String(Number(isoDate.split('-')[2]))
+    await page.getByRole('button', { name: new RegExp(`^${label}:`) }).click()
+    const picker = page.getByRole('dialog', { name: label })
+    await picker.locator('button.date-picker-day').filter({ hasText: new RegExp(`^${day}$`) }).first().click()
+  }
+  await pick('Filter from date', start)
+  await pick('Filter to date', end)
+}
+
 async function addExpense(page: Page, amount = '12.5', details?: { from: string; to: string; people: string }) {
   await page.locator('.sidebar-add').click()
   await expect(page.getByRole('dialog', { name: 'Add expense' })).toBeVisible()
@@ -159,7 +179,6 @@ test.describe('Kakeibo app', () => {
     await reloaded.hover()
     await reloaded.locator('button[title="Edit expense"]').click()
     await expect(page.getByRole('dialog', { name: 'Add expense' })).toBeVisible()
-    await page.getByRole('button', { name: 'Additional details' }).click()
     await expect(page.locator('#expense-details')).toHaveClass(/open/)
     await expect(page.getByLabel('From', { exact: true })).toHaveValue('Megenagna')
     await expect(page.getByLabel('To', { exact: true })).toHaveValue('Bole')
@@ -212,7 +231,11 @@ test.describe('Kakeibo app', () => {
     await people.click()
     await people.pressSequentially('4')
     await expect(people).toHaveValue('4')
-    await expect(page.locator('.amount-display strong')).toHaveText('260')
+    const amount = page.getByLabel('Expense amount')
+    await expect(amount).toHaveValue('260')
+    await amount.click()
+    await amount.fill('275.5')
+    await expect(amount).toHaveValue('275.5')
   })
 
   test('optional expense details stay usable on a phone-sized screen', async ({ page }) => {
@@ -259,7 +282,8 @@ test.describe('Kakeibo app', () => {
     await completeOnboarding(page)
     await addExpense(page, '12.5')
     await page.locator('.side-nav button', { hasText: 'History' }).click()
-    const input = page.locator('.history-actions input[type="file"]')
+    await openHistoryActions(page)
+    const input = page.locator('.history-actions-popover input[type="file"]')
     const preview = page.getByRole('dialog', { name: 'Review import' })
     const seedPath = await seedImportFile()
 
@@ -273,6 +297,7 @@ test.describe('Kakeibo app', () => {
     await expect(shared).toContainText('4 people')
     await expect(page.locator('.expense-row')).toHaveCount(5)
 
+    await openHistoryActions(page)
     await input.setInputFiles(seedPath)
     await expect(preview).toBeVisible()
     await preview.getByRole('button', { name: 'Import 4 expenses' }).click()
@@ -296,7 +321,8 @@ test.describe('Kakeibo app', () => {
     })
     const preview = page.getByRole('dialog', { name: 'Review import' })
 
-    await page.locator('.history-actions input[type="file"]').setInputFiles(seedPath)
+    await openHistoryActions(page)
+    await page.locator('.history-actions-popover input[type="file"]').setInputFiles(seedPath)
     await expect(preview).toBeVisible()
     await expect(preview).toContainText('3 records need a period')
     await expect(preview.getByRole('button', { name: 'Import 0 expenses' })).toBeDisabled()
@@ -332,7 +358,8 @@ test.describe('Kakeibo app', () => {
     ])
     const preview = page.getByRole('dialog', { name: 'Review import' })
 
-    await page.locator('.history-actions input[type="file"]').setInputFiles(seedPath)
+    await openHistoryActions(page)
+    await page.locator('.history-actions-popover input[type="file"]').setInputFiles(seedPath)
     await expect(preview).toBeVisible()
     await expect(preview).toContainText('1 record needs a period')
     await expect(preview.getByRole('button', { name: 'Import 1 expense' })).toBeDisabled()
@@ -359,12 +386,13 @@ test.describe('Kakeibo app', () => {
       version: 1,
       exportedAt: '2026-11-04T12:00:00.000Z',
       tables: {
-        expenses: [{ id: 'backup-1', amount: 95, category: 'Culture', date: '2026-11-04', note: 'Museum' }],
+        expenses: [{ id: 'backup-1', amount: 95, category: 'Culture', date: currentMonthDate(4), note: 'Museum' }],
       },
     })
     const preview = page.getByRole('dialog', { name: 'Review import' })
 
-    await page.locator('.history-actions input[type="file"]').setInputFiles(backupPath)
+    await openHistoryActions(page)
+    await page.locator('.history-actions-popover input[type="file"]').setInputFiles(backupPath)
     await expect(preview).toBeVisible()
     await expect(preview).toContainText('1 ready to import')
     await preview.getByRole('button', { name: 'Import 1 expense' }).click()
@@ -382,7 +410,8 @@ test.describe('Kakeibo app', () => {
     await addExpense(page, '260', { from: 'Megenagna', to: 'Bole', people: '4' })
     await page.locator('.side-nav button', { hasText: 'History' }).click()
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Excel' }).click()
+    await openHistoryActions(page)
+    await page.getByRole('menuitem', { name: /Excel/ }).click()
     const download = await downloadPromise
     const exportPath = '/tmp/opencode/kakeibo-e2e-export.xlsx'
     await download.saveAs(exportPath)
@@ -393,7 +422,8 @@ test.describe('Kakeibo app', () => {
     await page.getByRole('alertdialog', { name: 'Delete this expense?' }).getByRole('button', { name: 'Delete expense', exact: true }).click()
     await expect(page.getByRole('status')).toContainText('Expense deleted')
 
-    await page.locator('.history-actions input[type="file"]').setInputFiles(exportPath)
+    await openHistoryActions(page)
+    await page.locator('.history-actions-popover input[type="file"]').setInputFiles(exportPath)
     const preview = page.getByRole('dialog', { name: 'Review import' })
     await expect(preview).toBeVisible()
     await expect(preview).toContainText('1 ready to import')
@@ -446,7 +476,7 @@ test.describe('Kakeibo app', () => {
       version: 1,
       exportedAt: new Date().toISOString(),
       tables: {
-        expenses: [{ id: 'paste-1', amount: 99, category: 'Culture', date: '2026-11-08', note: 'From paste' }],
+        expenses: [{ id: 'paste-1', amount: 99, category: 'Culture', date: currentMonthDate(8), note: 'From paste' }],
       },
     })
     const pasted = await readFile(backupJson, 'utf8')
@@ -496,13 +526,19 @@ test.describe('Kakeibo app', () => {
   })
 
   test('notification routes open the add form or the report screen', async ({ page }) => {
+    test.setTimeout(90_000)
+    await completeOnboarding(page)
+
     await page.goto('/?route=add')
     await waitForApp(page)
     await expect(page.getByRole('dialog', { name: 'Add expense' })).toBeVisible()
+    await page.keyboard.press('Escape')
 
+    await addExpense(page, '9')
     await page.goto('/?route=report')
-    await waitForApp(page)
-    await expect(page.getByText('Every little choice adds up.')).toBeVisible()
+    await waitForShell(page)
+    await unlockIfNeeded(page)
+    await expect(page.getByRole('heading', { name: 'Every little choice adds up.' })).toBeVisible({ timeout: 15_000 })
   })
 
   test('journal uses custom date, mood, and discard dialogs', async ({ page }) => {
@@ -635,16 +671,121 @@ test('calendar preference can be set from Appearance settings', async ({ page })
   await expect(picker.locator('.date-picker-weekdays')).toContainText('እሁድ')
 })
 
+test('Ethiopian calendar keeps the budget period and existing plan intact', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'))
+  await completeOnboarding(page)
+
+  await page.evaluate(async () => {
+    const request = indexedDB.open('kakeibo')
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction(['plans', 'expenses'], 'readwrite')
+    const now = new Date().toISOString()
+    transaction.objectStore('plans').put({ id: '2026-11', income: 7000, fixed: 2000, savingsTarget: null, startingSpent: 0, updatedAt: now })
+    const expense = (id: string, amount: number, date: string, note: string) => ({ id, amount, category: 'Optional', pause: null, date, note, createdAt: now, updatedAt: now, deletedAt: null })
+    transaction.objectStore('expenses').put(expense('hidar-start', 100, '2026-11-15', 'Hidar start'))
+    transaction.objectStore('expenses').put(expense('hidar-end', 50, '2026-12-05', 'Hidar end'))
+    transaction.objectStore('expenses').put(expense('tahsas-only', 999, '2026-12-15', 'Tahsas only'))
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    database.close()
+  })
+
+  await page.locator('.side-nav button', { hasText: 'Settings' }).click()
+  await page.getByLabel('Calendar system').click()
+  await page.locator('.custom-select-item', { hasText: 'Ethiopian' }).click()
+  await expect(page.getByLabel('Monthly income')).toHaveValue('7000')
+
+  await page.locator('.side-nav button', { hasText: 'Home' }).click()
+  await expect(page.locator('.month-trigger')).toContainText('Hidar 2019 E.C.')
+  const recent = page.locator('.recent-panel')
+  await expect(recent).toContainText('Hidar start')
+  await expect(recent).toContainText('Hidar end')
+  await expect(recent).not.toContainText('Tahsas only')
+  await expect(page.locator('.ritual-card')).toHaveCount(0)
+})
+
+test('history filters apply to the list, insights, and exports', async ({ page }) => {
+  await completeOnboarding(page)
+  const dayA = currentMonthDate(2)
+  const dayB = currentMonthDate(9)
+  await page.evaluate(async ({ dayA, dayB }) => {
+    const request = indexedDB.open('kakeibo')
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction('expenses', 'readwrite')
+    const now = new Date().toISOString()
+    const put = (id: string, amount: number, category: string, date: string, note: string) => transaction.objectStore('expenses').put({ id, amount, category, pause: null, date, note, createdAt: now, updatedAt: now, deletedAt: null })
+    put('filter-optional', 11, 'Optional', dayA, 'Filter coffee')
+    put('filter-survival', 22, 'Survival', dayB, 'Filter bus')
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    database.close()
+  }, { dayA, dayB })
+  await page.reload()
+  await waitForApp(page)
+
+  await page.locator('.side-nav button', { hasText: 'History' }).click()
+  await expect(page.locator('.expense-row', { hasText: 'Filter coffee' })).toBeVisible()
+  await expect(page.locator('.expense-row', { hasText: 'Filter bus' })).toBeVisible()
+
+  await page.getByLabel('Filter by category').click()
+  await page.locator('.custom-select-item', { hasText: 'Optional' }).click()
+  await expect(page.locator('.expense-row', { hasText: 'Filter coffee' })).toBeVisible()
+  await expect(page.locator('.expense-row', { hasText: 'Filter bus' })).toHaveCount(0)
+
+  await setFilterRange(page, dayB, dayB)
+  await expect(page.locator('.history-panel')).toContainText('No choices in this range.')
+
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.locator('.expense-row', { hasText: 'Filter bus' })).toBeVisible()
+
+  await page.getByLabel('Filter by category').click()
+  await page.locator('.custom-select-item', { hasText: 'Optional' }).click()
+  const downloadPromise = page.waitForEvent('download')
+  await openHistoryActions(page)
+  await page.getByRole('menuitem', { name: /Excel/ }).click()
+  const download = await downloadPromise
+  const exportPath = '/tmp/opencode/kakeibo-filter-export.xlsx'
+  await download.saveAs(exportPath)
+  const workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.readFile(exportPath)
+  const exportedNotes = sheetNotes(workbook.worksheets[0])
+  expect(exportedNotes).toEqual(['Filter coffee'])
+
+  await page.locator('.side-nav button', { hasText: 'Insights' }).click()
+  await expect(page.locator('.insights-filter-panel')).toContainText('Showing Optional.')
+  await page.getByRole('button', { name: 'Show amounts' }).click()
+  await expect(page.locator('.insight-total strong')).toContainText('11')
+  await setFilterRange(page, dayB, dayB)
+  await expect(page.locator('.insight-empty')).toContainText('Nothing fits this view.')
+})
+
+function sheetNotes(sheet: ExcelJS.Worksheet): string[] {
+  return (sheet.getColumn(6).values as unknown[]).slice(2).map((value) => String(value))
+}
+
 test('hides amounts by default and toggles visibility from the top bar', async ({ page }) => {
   await completeOnboarding(page)
   const spend = page.locator('.spend-number')
   await expect(spend).not.toContainText('4,000')
-  await expect(spend).toContainText('甲')
+  await expect(spend.locator('.amount-veil')).toBeVisible()
+  const veilClassBefore = await spend.locator('.amount-veil').getAttribute('class')
 
   await page.getByRole('button', { name: 'Show amounts' }).click()
   await expect(spend).toContainText('4,000')
   await page.getByRole('button', { name: 'Hide amounts' }).click()
   await expect(spend).not.toContainText('4,000')
+  await expect(spend.locator('.amount-veil')).toBeVisible()
+  await expect(spend.locator('.amount-veil')).not.toHaveAttribute('class', veilClassBefore ?? '')
 })
 
 test('existing installs see a smooth PIN migration prompt', async ({ page }) => {

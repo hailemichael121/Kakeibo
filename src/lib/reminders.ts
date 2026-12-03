@@ -6,7 +6,9 @@ const NOTIF_MIDDAY = 1001
 const NOTIF_NIGHT = 1002
 const NOTIF_WEEKLY = 1003
 
-export type ReminderRoute = 'add' | 'report'
+export type ReminderRoute = 'add' | 'report' | 'inbox'
+
+export type ReminderTapExtra = { signalId?: string }
 
 export interface DesktopReminderOptions {
   enabled: boolean
@@ -130,13 +132,15 @@ export async function scheduleKakeiboReminders(settings: AppSettings) {
   }
 }
 
-export function onReminderTap(handler: (route: ReminderRoute) => void): () => void {
+export function onReminderTap(handler: (route: ReminderRoute, extra?: ReminderTapExtra) => void): () => void {
   const cleanups: Array<() => void> = []
 
   if (Capacitor.isNativePlatform()) {
     void LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
-      const extra = event.notification?.extra as { route?: string } | undefined
-      if (extra?.route === 'add' || extra?.route === 'report') handler(extra.route)
+      const extra = event.notification?.extra as { route?: string; signalId?: string } | undefined
+      if (extra?.route === 'add' || extra?.route === 'report' || extra?.route === 'inbox') {
+        handler(extra.route, { signalId: extra.signalId })
+      }
     }).then((handle) => {
       cleanups.push(() => { void handle.remove() })
     }).catch(() => {
@@ -147,7 +151,7 @@ export function onReminderTap(handler: (route: ReminderRoute) => void): () => vo
   const subscribe = window.kakeibo?.onReminderRoute
   if (subscribe) {
     cleanups.push(subscribe((route) => {
-      if (route === 'add' || route === 'report') handler(route)
+      if (route === 'add' || route === 'report' || route === 'inbox') handler(route)
     }))
   }
 

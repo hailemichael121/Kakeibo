@@ -3,10 +3,11 @@ import { displayAmount, maskAmountText, plainAmountText } from './privacy'
 
 describe('privacy amounts', () => {
   it('masks digits with decorative glyphs', () => {
-    const masked = maskAmountText('ETB 1,234.50')
+    const masked = maskAmountText('ETB 1,234.50', 0)
     expect(masked).toContain('ETB')
     expect(masked).not.toMatch(/[0-9]/)
-    expect(masked).toMatch(/[甲乙丙丁戊己庚辛壬癸]/)
+    expect(masked).not.toMatch(/[甲乙丙丁戊己庚辛壬癸]/)
+    expect(maskAmountText('ETB 1,234.50', 1)).not.toBe(masked)
   })
 
   it('hides formatted currency when requested', () => {

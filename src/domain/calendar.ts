@@ -18,6 +18,12 @@ export function getBudgetCalendarDates(month: string, startDay: number): { dates
   const nextStart = new Date(year, monthNumber, startDay)
   const last = new Date(nextStart)
   last.setDate(last.getDate() - 1)
+  return getCalendarDatesForRange(first, last)
+}
+
+export function getCalendarDatesForRange(start: Date, end: Date): { dates: Date[]; first: Date; last: Date } {
+  const first = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12)
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 12)
   const gridStart = new Date(first)
   gridStart.setDate(first.getDate() - first.getDay())
   const gridEnd = new Date(last)

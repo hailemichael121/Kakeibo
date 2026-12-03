@@ -60,7 +60,7 @@ public class KakeiboLockPlugin extends Plugin {
 
             @Override
             public void onAuthenticationFailed() {
-                resolveActive(false, "failed");
+                // Keep the prompt open so the user can retry, or cancel it to use the PIN.
             }
         });
         String title = call.getString("title", "Unlock Kakeibo");

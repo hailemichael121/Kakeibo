@@ -23,7 +23,7 @@ public class KakeiboWidgetProvider extends AppWidgetProvider {
     static final String KEY_AMOUNTS_HIDDEN = "amountsHidden";
     static final String KEY_APP_AMOUNTS_HIDDEN = "appAmountsHidden";
     private static final String DEFAULT_VALUE = "—";
-    private static final String HIDDEN_GLYPHS = "甲乙丙丁戊己庚辛壬癸";
+    private static final String HIDDEN_GLYPHS = "○◎◉◌◍●◦⬤◇";
 
     static void saveValues(
         Context context,

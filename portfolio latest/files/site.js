@@ -174,7 +174,7 @@
         verify: {
           label: "Check the file before installing",
           command: "sha256sum Kakeibo.apk",
-          expected: "881b96bb555070495bb5c0ca5a7d84d5e214939ef6dec388e53700c6c36b300f",
+          expected: "5a6e132569e1081262e797e83b4244a92357ab5270349cbd6d8507eb47ca0370",
           note:
             "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo.apk</b>. On a phone, use a checksum app, or copy the APK to a computer and run the command there."
         },
@@ -186,21 +186,21 @@
         intro:
           "An AppImage is a single portable file. It needs to be marked executable once before it will start.",
         steps: [
-          "Download <b>Kakeibo-1.0.6.AppImage</b>.",
+          "Download <b>Kakeibo-1.0.7.AppImage</b>.",
           "Make it executable: right-click it and choose <b>Properties → Permissions → Allow executing file as program</b>, or use the command below.",
           "Double-click the file to open Kakeibo. Move it anywhere you like — a folder in your home directory is fine.",
           "If nothing opens on Ubuntu 22.04 or newer, install <b>libfuse2</b> or use the <b>.deb</b> package instead."
         ],
         command: {
           label: "In a terminal, from your Downloads folder",
-          value: "chmod +x Kakeibo-1.0.6.AppImage && ./Kakeibo-1.0.6.AppImage"
+          value: "chmod +x Kakeibo-1.0.7.AppImage && ./Kakeibo-1.0.7.AppImage"
         },
         verify: {
           label: "Check the file before running it",
-          command: "sha256sum Kakeibo-1.0.6.AppImage",
-          expected: "1b362cc709f833e5ade70349a4ba83709870c7e080ef0183cb18d2fc48215bc9",
+          command: "sha256sum Kakeibo-1.0.7.AppImage",
+          expected: "530229d0f75bf1797b5b8c88895b2e096cd23fedc32ee408e81951187e9c93ac",
           note:
-            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo-1.0.6.AppImage</b>. If the values differ, delete the file and download it again."
+            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo-1.0.7.AppImage</b>. If the values differ, delete the file and download it again."
         },
         note: "Nothing is installed system-wide. Deleting the file removes Kakeibo."
       },
@@ -209,20 +209,20 @@
         intro:
           "The Debian package adds Kakeibo to your applications menu and updates it alongside the rest of your system.",
         steps: [
-          "Download <b>kakeibo_1.0.6_amd64.deb</b>.",
+          "Download <b>kakeibo_1.0.7_amd64.deb</b>.",
           "Double-click it and press <b>Install</b> in your software installer, or use the command below.",
           "Launch <b>Kakeibo</b> from your applications menu."
         ],
         command: {
           label: "In a terminal, from your Downloads folder",
-          value: "sudo apt install ./kakeibo_1.0.6_amd64.deb"
+          value: "sudo apt install ./kakeibo_1.0.7_amd64.deb"
         },
         verify: {
           label: "Check the package before installing it",
-          command: "sha256sum kakeibo_1.0.6_amd64.deb",
-          expected: "0de4c0c505d7bccc7b1148857d1fae47f8cb22543f65d8c5921072ca63ad9016",
+          command: "sha256sum kakeibo_1.0.7_amd64.deb",
+          expected: "d4fe24a3b3b2e508cf023aa91545472a738553bbf35703cb12d75558b64080ba",
           note:
-            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>kakeibo_1.0.6_amd64.deb</b>. If the values differ, delete the file and download it again."
+            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>kakeibo_1.0.7_amd64.deb</b>. If the values differ, delete the file and download it again."
         },
         note:
           "Keep the <b>./</b> in front of the filename. It tells apt to read the local file instead of searching the repositories."
@@ -232,16 +232,16 @@
         intro:
           "The build is new and unsigned, so <b>SmartScreen</b> may ask once before it runs.",
         steps: [
-          "Download <b>Kakeibo-Setup-1.0.0.exe</b>.",
+          "Download <b>Kakeibo-Setup-1.0.7.exe</b>.",
           "Run the file. If <b>“Windows protected your PC”</b> appears, press <b>More info → Run anyway</b>.",
           "Follow the installer, then launch Kakeibo from the Start menu."
         ],
         verify: {
           label: "Check the file before running it",
-          command: "certutil -hashfile Kakeibo-Setup-1.0.0.exe SHA256",
-          expected: "218b392db42eb4a07dec332a71e5fabb3e9e9ef9be2858021a83b0673c85d272",
+          command: "certutil -hashfile Kakeibo-Setup-1.0.7.exe SHA256",
+          expected: "4d327dabae7eb77d03fb9cee4d435c4ec9548a3b8dbaae385a247224b0e38375",
           note:
-            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo-Setup-1.0.0.exe</b>. In PowerShell, <b>Get-FileHash .\\Kakeibo-Setup-1.0.0.exe</b> prints the same value. If the values differ, delete the file and download it again."
+            "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo-Setup-1.0.7.exe</b>. In PowerShell, <b>Get-FileHash .\\Kakeibo-Setup-1.0.7.exe</b> prints the same value. If the values differ, delete the file and download it again."
         },
         note: "Only bypass SmartScreen for a file you downloaded from this page. The installer is unsigned, so there is no publisher signature to verify."
       },

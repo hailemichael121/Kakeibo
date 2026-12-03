@@ -166,8 +166,8 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
 }
 
 export async function resetAllData(): Promise<AppSettings> {
-  await db.transaction('rw', [db.expenses, db.plans, db.reflections, db.journals, db.settings, db.audit, db.syncSnapshots], async () => {
-    for (const table of [db.expenses, db.plans, db.reflections, db.journals, db.settings, db.audit, db.syncSnapshots]) await table.clear()
+  await db.transaction('rw', [db.expenses, db.plans, db.reflections, db.journals, db.settings, db.audit, db.syncSnapshots, db.paymentSignals], async () => {
+    for (const table of [db.expenses, db.plans, db.reflections, db.journals, db.settings, db.audit, db.syncSnapshots, db.paymentSignals]) await table.clear()
   })
   const settings = defaultSettings()
   await db.settings.put(settings)
