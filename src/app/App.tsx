@@ -222,6 +222,7 @@ export function App() {
   const [paymentSignalDraft, setPaymentSignalDraft] = useState<PaymentSignal>()
 
   const refresh = useCallback(async (options?: { realignMonth?: boolean }) => {
+    try {
     await recoverSafetyMirror()
     const nextSettings = await ensureSettings()
     const currentMonth = budgetMonthKeyForDate(new Date(), nextSettings, calendarSystem)
@@ -253,13 +254,18 @@ export function App() {
     setReflection(savedReflection ? { chips: savedReflection.chips, note: savedReflection.note } : undefined)
     setAudit(logs)
     applyTheme(nextSettings.theme)
-    setIsLoading(false)
     if (!lockReady.current) {
       lockReady.current = true
       setAppLocked(appLockIsActive(nextSettings))
     }
     void updateHomeWidget(monthPlan, activeMonthExpenses, nextSettings)
     void scheduleKakeiboReminders(nextSettings)
+    } catch (error) {
+      console.error('Kakeibo failed to load local data', error)
+      setToast({ text: 'Could not load your data. Try reopening Kakeibo.' })
+    } finally {
+      setIsLoading(false)
+    }
   }, [month, calendarSystem, calendarLanguage])
 
   useEffect(() => { void refresh() }, [refresh])

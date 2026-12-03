@@ -174,7 +174,7 @@
         verify: {
           label: "Check the file before installing",
           command: "sha256sum Kakeibo.apk",
-          expected: "5a6e132569e1081262e797e83b4244a92357ab5270349cbd6d8507eb47ca0370",
+          expected: "34cc684d036de7bb4207aec85ac213bd6bbd9428e65464c84d9c07d99552f99c",
           note:
             "Compare with the <a href=\"./downloads/SHA256SUMS\">SHA256SUMS</a> entry for <b>Kakeibo.apk</b>. On a phone, use a checksum app, or copy the APK to a computer and run the command there."
         },

@@ -18,7 +18,10 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
-import java.time.Instant;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 
 @CapacitorPlugin(
     name = "KakeiboSmsInbox",
@@ -115,17 +118,28 @@ public class KakeiboSmsInboxPlugin extends Plugin {
                 JSObject payload = new JSObject();
                 payload.put("sender", sender);
                 payload.put("body", body.toString());
-                payload.put("receivedAt", Instant.now().toString());
+                payload.put("receivedAt", isoUtcNow());
                 notifyListeners("smsReceived", payload);
             }
         };
         IntentFilter filter = new IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION);
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            getContext().registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            getContext().registerReceiver(smsReceiver, filter);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                getContext().registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                getContext().registerReceiver(smsReceiver, filter);
+            }
+        } catch (RuntimeException error) {
+            smsReceiver = null;
+            listening = false;
         }
+    }
+
+    private static String isoUtcNow() {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date());
     }
 
     private void unregisterSmsReceiver() {

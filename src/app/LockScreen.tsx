@@ -37,7 +37,9 @@ export function LockScreen({ settings, onUnlocked }: LockScreenProps) {
   useEffect(() => {
     if (!biometricReady || !settings.lockUseBiometric || biometricOffered.current) return
     biometricOffered.current = true
-    void tryBiometric()
+    // Defer so BiometricPrompt runs after the Android activity has finished resuming (avoids startup crashes).
+    const id = window.setTimeout(() => { void tryBiometric() }, 600)
+    return () => window.clearTimeout(id)
   }, [biometricReady, settings.lockUseBiometric, tryBiometric])
 
   async function tryPin(nextPin: string) {
