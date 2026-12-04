@@ -23,7 +23,7 @@ public class KakeiboWidgetProvider extends AppWidgetProvider {
     static final String KEY_AMOUNTS_HIDDEN = "amountsHidden";
     static final String KEY_APP_AMOUNTS_HIDDEN = "appAmountsHidden";
     private static final String DEFAULT_VALUE = "—";
-    private static final String HIDDEN_GLYPHS = "○◎◉◌◍●◦⬤◇";
+    private static final String HIDDEN_GLYPHS = "○◎◉◌◍●◦⬤◇○";
 
     static void saveValues(
         Context context,
@@ -60,7 +60,8 @@ public class KakeiboWidgetProvider extends AppWidgetProvider {
         for (int index = 0; index < value.length(); index++) {
             char character = value.charAt(index);
             if (character >= '0' && character <= '9') {
-                masked.append(HIDDEN_GLYPHS.charAt(character - '0'));
+                int digit = character - '0';
+                masked.append(HIDDEN_GLYPHS.charAt(digit % HIDDEN_GLYPHS.length()));
             } else {
                 masked.append(character);
             }
